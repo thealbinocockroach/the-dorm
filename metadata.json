@@ -1,0 +1,6 @@
+{
+  "name": "Dorm Room 3D",
+  "description": "Interactive 3D architectural reconstruction of a dormitory room built from reference photography.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
