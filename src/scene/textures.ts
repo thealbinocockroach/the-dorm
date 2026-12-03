@@ -38,6 +38,13 @@ function seededRand(seed: number) {
 export interface RoomTextureSet {
   plasterBase: THREE.CanvasTexture;
   rightWallGraffiti: THREE.CanvasTexture;
+  leftBoomDecal: THREE.CanvasTexture;
+  switchWallDecal: THREE.CanvasTexture;
+  exteriorStucco: THREE.CanvasTexture;
+  exteriorTwoTonePlain: THREE.CanvasTexture;
+  exteriorCorridorTextWall: THREE.CanvasTexture;
+  exteriorDoorDecal: THREE.CanvasTexture;
+  transom54Decal: THREE.CanvasTexture;
   concreteFloor: THREE.CanvasTexture;
   ceilingPanels: THREE.CanvasTexture;
   ethioFoamMattress: THREE.CanvasTexture;
@@ -101,19 +108,20 @@ export function createRoomTextures(maxAnisotropy: number): RoomTextureSet {
     return track(finalizeColorTexture(canvas, maxAnisotropy));
   })();
 
-  // 2. Right wall with authentic recessed panel groove & pencil sketches (from 16888 & 16883)
+  // 2. Right wall (2048x1024) with authentic molding groove & traced sketches above Desk #1
+  //    Traced directly from photo_4, photo_5, photo_6, photo_7, and 16860
   const rightWallGraffiti = (() => {
-    const { canvas, ctx } = createCanvas(1024, 512);
+    const { canvas, ctx } = createCanvas(2048, 1024);
     const rand = seededRand(202);
     ctx.fillStyle = '#dfbfa4';
-    ctx.fillRect(0, 0, 1024, 512);
+    ctx.fillRect(0, 0, 2048, 1024);
 
-    for (let i = 0; i < 650; i++) {
-      const x = rand() * 1024;
-      const y = rand() * 512;
-      const r = 18 + rand() * 54;
+    for (let i = 0; i < 1100; i++) {
+      const x = rand() * 2048;
+      const y = rand() * 1024;
+      const r = 24 + rand() * 80;
       const tone = rand() > 0.5 ? 'rgba(245, 228, 212, 0.1)' : 'rgba(160, 122, 92, 0.07)';
-      const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
+      const grad = ctx.createRadialGradient(x, y, 4, x, y, r);
       grad.addColorStop(0, tone);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = grad;
@@ -122,112 +130,646 @@ export function createRoomTextures(maxAnisotropy: number): RoomTextureSet {
       ctx.fill();
     }
 
-    // Horizontal plaster molding groove near top (seen in 16835, 16870)
-    ctx.strokeStyle = 'rgba(130, 95, 68, 0.38)';
-    ctx.lineWidth = 4;
+    // Horizontal plaster molding groove near top + vertical seam
+    ctx.strokeStyle = 'rgba(130, 95, 68, 0.36)';
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(0, 106);
-    ctx.lineTo(1024, 106);
+    ctx.moveTo(0, 212);
+    ctx.lineTo(2048, 212);
+    ctx.moveTo(1040, 212);
+    ctx.lineTo(1040, 1024);
     ctx.stroke();
 
-    // Vertical groove near locker #1 / front transition
-    ctx.beginPath();
-    ctx.moveTo(410, 106);
-    ctx.lineTo(410, 512);
-    ctx.stroke();
-
-    // Pencil & pen sketches above Desk #1 (around x: 430..710, y: 150..410)
+    // Desk #1 spans u in [0.54, 0.75] -> x in [1110, 1536], desk surface at y ~ 745
     ctx.save();
-    ctx.strokeStyle = 'rgba(62, 58, 56, 0.52)';
-    ctx.fillStyle = 'rgba(62, 58, 56, 0.52)';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Spiky smiling flame/crown head sticking out tongue (iconic drawing from 16883/16888)
-    ctx.lineWidth = 1.6;
+    const pencilStroke = (lw: number, alpha = 0.62) => {
+      ctx.strokeStyle = `rgba(62, 58, 55, ${alpha})`;
+      ctx.lineWidth = lw;
+    };
+
+    // A) Large Spiky 3-Flame Crown Face with squinting eyes & big tongue sticking out left (photo_5 & 16860)
+    //    Centered around x = 1368, spanning y = 225..595
+    pencilStroke(2.6, 0.62);
     ctx.beginPath();
-    ctx.moveTo(575, 290);
-    ctx.bezierCurveTo(568, 260, 578, 210, 588, 178);
-    ctx.lineTo(596, 226);
-    ctx.lineTo(605, 162);
-    ctx.lineTo(615, 226);
-    ctx.lineTo(626, 180);
-    ctx.bezierCurveTo(638, 214, 646, 260, 636, 290);
-    ctx.bezierCurveTo(626, 312, 586, 312, 575, 290);
+    // Outer left side down from tall left spike tip (1326, 225)
+    ctx.moveTo(1326, 225);
+    ctx.bezierCurveTo(1312, 308, 1284, 415, 1298, 495);
+    ctx.bezierCurveTo(1314, 554, 1418, 562, 1442, 490);
+    ctx.bezierCurveTo(1462, 430, 1448, 338, 1422, 272);
+    // Right peak down to valley, middle peak, valley, back to left peak
+    ctx.lineTo(1396, 378);
+    ctx.lineTo(1378, 294);
+    ctx.lineTo(1358, 378);
+    ctx.lineTo(1326, 225);
     ctx.stroke();
 
-    // Eyes & grin & tongue
+    // Small pencil dot at tip of tallest left spike (photo_5)
+    ctx.fillStyle = 'rgba(62, 58, 55, 0.58)';
     ctx.beginPath();
-    ctx.ellipse(594, 245, 7, 2.5, 0, 0, Math.PI * 2);
-    ctx.ellipse(618, 245, 7, 2.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(606, 262, 18, 0.15, Math.PI - 0.15);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(604, 278);
-    ctx.quadraticCurveTo(596, 292, 591, 294);
-    ctx.stroke();
-
-    // Small bearded face sketch underneath spiky head
-    ctx.beginPath();
-    ctx.arc(606, 336, 8, 0, Math.PI * 2);
+    ctx.arc(1326, 224, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rocket / fish doodle & "Amigas" in green ink
-    ctx.strokeStyle = 'rgba(48, 52, 62, 0.6)';
+    // Horizontal squinted closed eyes with inner line
+    for (const [ex, ey] of [
+      [1340, 424],
+      [1404, 422],
+    ]) {
+      pencilStroke(2.3, 0.6);
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 16, 7.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ex - 15, ey);
+      ctx.lineTo(ex + 15, ey);
+      ctx.stroke();
+    }
+
+    // Wide crescent smile
+    pencilStroke(2.4, 0.62);
     ctx.beginPath();
-    ctx.moveTo(525, 242);
-    ctx.quadraticCurveTo(548, 232, 562, 244);
-    ctx.quadraticCurveTo(548, 256, 525, 246);
+    ctx.moveTo(1332, 456);
+    ctx.bezierCurveTo(1352, 492, 1396, 492, 1420, 452);
     ctx.stroke();
 
+    // Long tongue sticking down-left with central groove line (photo_5)
+    ctx.beginPath();
+    ctx.moveTo(1338, 466);
+    ctx.bezierCurveTo(1320, 502, 1284, 536, 1272, 558);
+    ctx.bezierCurveTo(1262, 578, 1296, 594, 1324, 568);
+    ctx.bezierCurveTo(1346, 546, 1368, 506, 1384, 480);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(1328, 520);
+    ctx.lineTo(1306, 542);
+    ctx.stroke();
+
+    // Small 6-ray star & blue swoosh mark to the left of the flame face (photo_5)
+    pencilStroke(1.8, 0.48);
+    ctx.beginPath();
+    ctx.moveTo(1224, 408);
+    ctx.lineTo(1248, 434);
+    ctx.moveTo(1248, 408);
+    ctx.lineTo(1224, 434);
+    ctx.moveTo(1236, 402);
+    ctx.lineTo(1236, 440);
+    ctx.moveTo(1218, 421);
+    ctx.lineTo(1254, 421);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(42, 74, 114, 0.65)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(1214, 386);
+    ctx.lineTo(1246, 372);
+    ctx.lineTo(1222, 392);
+    ctx.stroke();
+
+    // B) Blue pen swallow/bird flying upper-right (photo_5) around x = 1525, y = 266
+    ctx.strokeStyle = 'rgba(40, 74, 116, 0.72)';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    // Bird body + curved head facing right-up
+    ctx.moveTo(1502, 268);
+    ctx.bezierCurveTo(1518, 254, 1544, 248, 1554, 256);
+    ctx.bezierCurveTo(1560, 262, 1550, 276, 1532, 282);
+    ctx.lineTo(1508, 294);
+    ctx.lineTo(1522, 278);
+    // Tail feathers left
+    ctx.lineTo(1494, 276);
+    ctx.lineTo(1506, 272);
+    ctx.lineTo(1492, 266);
+    ctx.closePath();
+    ctx.stroke();
+    // Feather lines inside body
+    ctx.beginPath();
+    ctx.moveTo(1518, 266);
+    ctx.lineTo(1538, 264);
+    ctx.moveTo(1516, 272);
+    ctx.lineTo(1534, 270);
+    ctx.stroke();
+
+    // C) Detailed spiky-haired bearded portrait + hand-drawn "Abusha" below (photo_4 & photo_5)
+    //    Located directly beneath the flame face at x = 1352, y = 626
+    pencilStroke(1.9, 0.68);
+    ctx.fillStyle = 'rgba(54, 50, 48, 0.62)';
+    // Dense spiky vertical hair tuft
+    ctx.beginPath();
+    ctx.moveTo(1335, 622);
+    for (let s = 0; s <= 14; s++) {
+      const hx = 1332 + s * 2.9;
+      const hy = 594 + (s % 2 === 0 ? -4 : 6) + Math.abs(s - 7) * 0.4;
+      ctx.lineTo(hx, hy);
+    }
+    ctx.lineTo(1371, 622);
+    ctx.quadraticCurveTo(1353, 616, 1335, 622);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Face contour + ears + beard band along jaw
+    pencilStroke(1.8, 0.66);
+    ctx.beginPath();
+    ctx.moveTo(1336, 622);
+    ctx.bezierCurveTo(1334, 646, 1343, 656, 1353, 656);
+    ctx.bezierCurveTo(1363, 656, 1372, 646, 1370, 622);
+    ctx.stroke();
+    // Beard shading along lower jaw
+    pencilStroke(3.2, 0.62);
+    ctx.beginPath();
+    ctx.arc(1353, 635, 16, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+    // Eyes, brows, nose, mustache/lips
+    pencilStroke(1.5, 0.72);
+    ctx.beginPath();
+    ctx.moveTo(1342, 627);
+    ctx.lineTo(1348, 626);
+    ctx.moveTo(1358, 626);
+    ctx.lineTo(1364, 627);
+    ctx.moveTo(1353, 629);
+    ctx.lineTo(1353, 636);
+    ctx.moveTo(1348, 641);
+    ctx.lineTo(1358, 641);
+    ctx.stroke();
+
+    // Hand-drawn pencil "Abusha" below portrait (photo_4)
+    pencilStroke(2.2, 0.56);
+    ctx.beginPath();
+    // A
+    ctx.moveTo(1312, 696);
+    ctx.lineTo(1322, 666);
+    ctx.lineTo(1330, 696);
+    ctx.moveTo(1315, 686);
+    ctx.lineTo(1328, 684);
+    // b
+    ctx.moveTo(1336, 668);
+    ctx.lineTo(1336, 694);
+    ctx.bezierCurveTo(1344, 694, 1344, 682, 1336, 684);
+    // u
+    ctx.moveTo(1348, 682);
+    ctx.bezierCurveTo(1348, 696, 1356, 696, 1356, 682);
+    // s
+    ctx.moveTo(1367, 682);
+    ctx.bezierCurveTo(1359, 682, 1369, 692, 1361, 693);
+    // h
+    ctx.moveTo(1372, 670);
+    ctx.lineTo(1372, 693);
+    ctx.moveTo(1372, 684);
+    ctx.bezierCurveTo(1378, 680, 1380, 686, 1380, 693);
+    // a
+    ctx.moveTo(1392, 685);
+    ctx.arc(1388, 687, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(1392, 684);
+    ctx.lineTo(1394, 693);
+    ctx.stroke();
+
+    // D) Left-center above Desk #1 (photo_7): Ghost head with red mouth + blue winged "Valar Morgulis" + "Childlike Things"
+    // Ghost contour (x ~ 1168, y ~ 396)
+    pencilStroke(2.0, 0.52);
+    ctx.beginPath();
+    ctx.moveTo(1148, 412);
+    ctx.bezierCurveTo(1142, 368, 1184, 354, 1196, 386);
+    ctx.bezierCurveTo(1204, 404, 1216, 408, 1206, 420);
+    ctx.bezierCurveTo(1196, 428, 1190, 444, 1168, 444);
+    ctx.bezierCurveTo(1152, 444, 1150, 426, 1148, 412);
+    ctx.stroke();
+    // Eyes & little '+' between eyes
+    ctx.beginPath();
+    ctx.ellipse(1162, 396, 5, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(1178, 390, 4.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.moveTo(1170, 396);
+    ctx.lineTo(1170, 408);
+    ctx.moveTo(1166, 402);
+    ctx.lineTo(1175, 402);
+    ctx.stroke();
+    // Red crayon oval mouth
+    ctx.fillStyle = 'rgba(182, 48, 46, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(1174, 416, 10, 6, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    // Little chin crease under mouth
+    ctx.beginPath();
+    ctx.moveTo(1172, 428);
+    ctx.quadraticCurveTo(1178, 424, 1184, 429);
+    ctx.stroke();
+
+    // Winged/Comet-tail Blue Banner "Valar Morgulis" (photo_7)
     ctx.save();
-    ctx.translate(490, 232);
-    ctx.rotate(-0.65);
-    ctx.font = 'italic 15px serif';
-    ctx.fillStyle = 'rgba(18, 118, 72, 0.72)';
-    ctx.fillText('Amigas', 0, 0);
+    ctx.translate(1178, 482);
+    ctx.rotate(-0.34);
+    ctx.strokeStyle = 'rgba(20, 108, 146, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    // 3 jagged tail points on left, sweeping up to curved rounded tip on right
+    ctx.moveTo(-42, -8);
+    ctx.lineTo(-28, -4);
+    ctx.lineTo(-38, 4);
+    ctx.lineTo(-22, 8);
+    ctx.lineTo(-34, 18);
+    ctx.bezierCurveTo(4, 16, 30, 8, 44, 2);
+    ctx.bezierCurveTo(54, -4, 52, -20, 34, -22);
+    ctx.bezierCurveTo(12, -24, -14, -14, -42, -8);
+    ctx.stroke();
+    // Lower sweeping fin underneath
+    ctx.beginPath();
+    ctx.moveTo(2, 10);
+    ctx.bezierCurveTo(6, 24, -10, 36, -24, 44);
+    ctx.bezierCurveTo(-4, 34, 16, 22, 24, 8);
+    ctx.stroke();
+    // Hand-lettered "Valar" and curved "Morgulis"
+    ctx.strokeStyle = 'rgba(18, 86, 122, 0.9)';
+    ctx.lineWidth = 2.2;
+    ctx.fillStyle = 'rgba(18, 86, 122, 0.9)';
+    ctx.font = 'italic bold 16px serif';
+    ctx.fillText('Valar', -18, 2);
+    ctx.font = 'italic bold 12px serif';
+    ctx.fillText('Morgulis', 4, 14);
     ctx.restore();
 
-    // Faint glasses & lettering sketches
-    ctx.strokeStyle = 'rgba(72, 66, 62, 0.38)';
-    ctx.lineWidth = 1.3;
+    // Faint pencil "Childlike Things" lower-left of Valar Morgulis (photo_7)
+    pencilStroke(1.5, 0.45);
+    ctx.fillStyle = 'rgba(76, 70, 66, 0.45)';
+    ctx.font = '20px serif';
+    ctx.fillText('Childlike', 1076, 526);
+    ctx.fillText('Things', 1078, 550);
+
+    // E) Green marker cursive "Amigas" tilted up-right (~ -52°) + tiny "was" (photo_6)
+    ctx.save();
+    ctx.translate(1168, 636);
+    ctx.rotate(-0.88);
+    ctx.strokeStyle = 'rgba(12, 128, 78, 0.88)';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(496, 198, 9, 0, Math.PI * 2);
-    ctx.arc(518, 198, 9, 0, Math.PI * 2);
-    ctx.moveTo(505, 198);
-    ctx.lineTo(509, 198);
+    // A loop
+    ctx.moveTo(0, 2);
+    ctx.lineTo(14, -24);
+    ctx.lineTo(24, 0);
+    ctx.moveTo(3, -8);
+    ctx.lineTo(22, -10);
+    // m-i-g-a-s flowing cursive wave
+    ctx.moveTo(24, -2);
+    ctx.bezierCurveTo(28, -14, 33, -12, 34, -2);
+    ctx.bezierCurveTo(37, -14, 42, -12, 43, -2);
+    ctx.lineTo(48, -11);
+    ctx.lineTo(50, -2);
+    ctx.bezierCurveTo(54, -14, 62, -12, 62, -2);
+    ctx.bezierCurveTo(64, 10, 56, 14, 52, 6);
+    ctx.bezierCurveTo(60, -2, 68, -12, 74, -4);
+    ctx.bezierCurveTo(78, -12, 86, -10, 82, 0);
+    ctx.stroke();
+    // dot over i
+    ctx.fillStyle = 'rgba(12, 128, 78, 0.9)';
+    ctx.beginPath();
+    ctx.arc(47, -17, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = 'bold 11px serif';
+    ctx.fillText('was', 44, 16);
+    ctx.restore();
+
+    // Blue circular stamp rim peeking on far left (photo_6)
+    ctx.strokeStyle = 'rgba(28, 92, 152, 0.72)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(1058, 646, 22, -1.2, 1.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(1058, 646, 15, -1.0, 1.0);
     ctx.stroke();
 
-    // Small figure sketch upper-center
-    ctx.beginPath();
-    ctx.arc(548, 148, 5, 0, Math.PI * 2);
-    ctx.moveTo(548, 153);
-    ctx.lineTo(548, 174);
-    ctx.moveTo(548, 158);
-    ctx.lineTo(537, 170);
-    ctx.moveTo(548, 158);
-    ctx.lineTo(559, 170);
-    ctx.moveTo(548, 174);
-    ctx.lineTo(539, 188);
-    ctx.moveTo(548, 174);
-    ctx.lineTo(557, 188);
-    ctx.stroke();
+    // Amharic lines in light pencil below Amigas (photo_6)
+    ctx.fillStyle = 'rgba(66, 62, 58, 0.56)';
+    ctx.font = '19px sans-serif';
+    ctx.fillText('ስለ ርስታ ጀማ', 1170, 692);
+    ctx.fillText('ሩም 11 ሩቅ ነው በያ', 1178, 720);
+    ctx.fillText('ራስ', 1174, 748);
 
-    ctx.font = '11px monospace';
-    ctx.fillStyle = 'rgba(72, 66, 62, 0.45)';
-    ctx.fillText('Rasta', 665, 285);
-    ctx.fillText('11 ...', 465, 265);
     ctx.restore();
 
     // Floor-line darkening
-    const bottomGrad = ctx.createLinearGradient(0, 415, 0, 512);
+    const bottomGrad = ctx.createLinearGradient(0, 830, 0, 1024);
     bottomGrad.addColorStop(0, 'rgba(80,62,48,0)');
     bottomGrad.addColorStop(1, 'rgba(80,62,48,0.2)');
     ctx.fillStyle = bottomGrad;
-    ctx.fillRect(0, 415, 1024, 97);
+    ctx.fillRect(0, 830, 2048, 194);
 
+    return track(finalizeColorTexture(canvas, maxAnisotropy));
+  })();
+
+  // 2b. Interior left-wall pencil writing above Desk #2: "Boom! No more tension!" (traced from photo_3)
+  const leftBoomDecal = (() => {
+    const { canvas, ctx } = createCanvas(512, 384);
+    ctx.clearRect(0, 0, 512, 384);
+
+    const wash = ctx.createRadialGradient(256, 190, 20, 256, 190, 205);
+    wash.addColorStop(0, 'rgba(115, 92, 72, 0.14)');
+    wash.addColorStop(1, 'rgba(115, 92, 72, 0)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, 512, 384);
+
+    ctx.save();
+    ctx.translate(230, 128);
+    ctx.rotate(0.52); // ~30 deg downward tilt matching photo_3
+    ctx.strokeStyle = 'rgba(46, 44, 42, 0.66)';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.0;
+
+    // Hand-drawn "B o o m !"
+    // B
+    ctx.beginPath();
+    ctx.moveTo(-88, -32);
+    ctx.lineTo(-88, 12);
+    ctx.moveTo(-88, -32);
+    ctx.bezierCurveTo(-60, -34, -58, -12, -88, -10);
+    ctx.bezierCurveTo(-56, -10, -54, 14, -88, 12);
+    // o
+    ctx.moveTo(-34, -4);
+    ctx.ellipse(-42, -2, 10, 11, 0, 0, Math.PI * 2);
+    // o
+    ctx.moveTo(-6, -2);
+    ctx.ellipse(-14, 0, 10, 11, 0, 0, Math.PI * 2);
+    // m
+    ctx.moveTo(6, -10);
+    ctx.lineTo(6, 11);
+    ctx.bezierCurveTo(10, -10, 18, -10, 20, 11);
+    ctx.bezierCurveTo(24, -10, 32, -10, 34, 11);
+    // !
+    ctx.moveTo(52, -24);
+    ctx.lineTo(48, 4);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(46, 44, 42, 0.66)';
+    ctx.beginPath();
+    ctx.arc(47, 13, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Below it: "No more tension!" angled slightly steeper matching photo_3
+    ctx.translate(-32, 48);
+    ctx.rotate(0.08);
+    ctx.font = '32px serif';
+    ctx.fillStyle = 'rgba(46, 44, 42, 0.64)';
+    ctx.fillText('No more tension!', -108, 18);
+    ctx.restore();
+
+    return track(finalizeColorTexture(canvas, maxAnisotropy));
+  })();
+
+  // 2c. Interior pilaster switch wall decal: traced from photo_2
+  const switchWallDecal = (() => {
+    const { canvas, ctx } = createCanvas(512, 512);
+    ctx.clearRect(0, 0, 512, 512);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Faint diagonal upper-left note (photo_2)
+    ctx.save();
+    ctx.translate(64, 148);
+    ctx.rotate(-0.65);
+    ctx.fillStyle = 'rgba(72, 68, 65, 0.36)';
+    ctx.font = '18px serif';
+    ctx.fillText('The only way for', 0, 0);
+    ctx.fillText('... is Jesus ...', 8, 22);
+    ctx.fillText('I tell you the truth', 12, 44);
+    ctx.restore();
+
+    // Stacked "Jabaadha!" / "Jabaadhaa!" / "Jabaadha!" markings (photo_2)
+    ctx.fillStyle = 'rgba(48, 44, 42, 0.72)';
+    ctx.font = '29px serif';
+    ctx.fillText('Jabaadha!', 192, 138);
+    ctx.font = '33px serif';
+    ctx.fillText('Jabaadhaa!', 178, 228);
+    ctx.font = '30px serif';
+    ctx.fillText('Jabaadha!', 176, 288);
+
+    // Faint crossed horizontal Jabaadhaa on left edge above switch (photo_2)
+    ctx.fillStyle = 'rgba(62, 58, 56, 0.42)';
+    ctx.font = '14px serif';
+    ctx.fillText('Jabaadhaa', 44, 304);
+    ctx.strokeStyle = 'rgba(62, 58, 56, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(40, 300);
+    ctx.lineTo(122, 300);
+    ctx.stroke();
+
+    // Blue paint smudge directly above switch box (photo_2)
+    ctx.fillStyle = 'rgba(32, 86, 138, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(144, 336, 14, 10, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // "* Power Protection" beside switch with underline on P and bold X over Protection's P (photo_2)
+    ctx.fillStyle = 'rgba(48, 44, 42, 0.72)';
+    ctx.font = '25px serif';
+    ctx.fillText('* Power Protection', 202, 376);
+    ctx.strokeStyle = 'rgba(42, 40, 40, 0.78)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    // Underline under P of Power
+    ctx.moveTo(220, 382);
+    ctx.lineTo(234, 382);
+    // Bold X drawn over P of Protection
+    ctx.moveTo(294, 355);
+    ctx.lineTo(316, 386);
+    ctx.moveTo(316, 355);
+    ctx.lineTo(294, 386);
+    ctx.stroke();
+
+    ctx.font = '26px serif';
+    ctx.fillText('* 1', 210, 442);
+    ctx.restore();
+
+    return track(finalizeColorTexture(canvas, maxAnisotropy));
+  })();
+
+  // 2d. Rough tan/beige pebble-dash exterior stucco for window facade (photo_45, photo_50, photo_15)
+  const exteriorStucco = (() => {
+    const { canvas, ctx } = createCanvas(512, 512);
+    const rand = seededRand(240);
+    ctx.fillStyle = '#bca17f';
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 6500; i++) {
+      const x = rand() * 512;
+      const y = rand() * 512;
+      const sz = 1.5 + rand() * 3.0;
+      ctx.fillStyle =
+        rand() > 0.48
+          ? `rgba(232, 212, 182, ${0.18 + rand() * 0.22})`
+          : `rgba(104, 82, 58, ${0.18 + rand() * 0.25})`;
+      ctx.fillRect(x, y, sz, sz);
+    }
+
+    for (let i = 0; i < 45; i++) {
+      const x = rand() * 512;
+      const grad = ctx.createLinearGradient(x, 0, x, 512);
+      grad.addColorStop(0, 'rgba(92, 74, 52, 0.08)');
+      grad.addColorStop(1, 'rgba(92, 74, 52, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, 0, 6 + rand() * 14, 512);
+    }
+
+    return track(finalizeColorTexture(canvas, maxAnisotropy, 2, 2));
+  })();
+
+  // 2e. Two-tone exterior corridor wall helper (warm peach upper, muted teal-blue lower dado)
+  const makeTwoToneWall = (withCorridorText: boolean) => {
+    const { canvas, ctx } = createCanvas(1024, 512);
+    const rand = seededRand(withCorridorText ? 265 : 260);
+    const splitY = 282; // ~1.24m height split on 2.75m wall
+
+    // Upper cream/peach
+    ctx.fillStyle = '#e5ccb2';
+    ctx.fillRect(0, 0, 1024, splitY);
+
+    // Lower muted teal-blue dado (photo_71, photo_22, photo_29)
+    ctx.fillStyle = '#73aab8';
+    ctx.fillRect(0, splitY, 1024, 512 - splitY);
+
+    for (let i = 0; i < 480; i++) {
+      const x = rand() * 1024;
+      const y = rand() * 512;
+      const r = 16 + rand() * 48;
+      ctx.fillStyle =
+        y < splitY
+          ? rand() > 0.5
+            ? 'rgba(255, 244, 232, 0.08)'
+            : 'rgba(170, 134, 104, 0.06)'
+          : rand() > 0.5
+            ? 'rgba(155, 212, 224, 0.09)'
+            : 'rgba(58, 98, 112, 0.08)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const bot = ctx.createLinearGradient(0, 420, 0, 512);
+    bot.addColorStop(0, 'rgba(42, 48, 46, 0)');
+    bot.addColorStop(1, 'rgba(42, 48, 46, 0.22)');
+    ctx.fillStyle = bot;
+    ctx.fillRect(0, 420, 1024, 92);
+
+    if (withCorridorText) {
+      // Exact traced corridor wall writings (photo_9, photo_10, photo_11, photo_22, photo_29, photo_32)
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // "Paradox" / "Paper." in thin pencil just above teal dado (photo_11 & photo_29)
+      ctx.strokeStyle = 'rgba(52, 48, 46, 0.72)';
+      ctx.lineWidth = 1.9;
+      ctx.fillStyle = 'rgba(52, 48, 46, 0.72)';
+      ctx.font = '25px serif';
+      ctx.fillText('Paradox', 268, 222);
+      ctx.fillText('Paper.', 318, 254);
+
+      // "Playing  gu......" + double-stroked outline "B" (photo_10 & photo_32)
+      ctx.font = '21px serif';
+      ctx.fillText('Playing', 540, 214);
+      // Handwritten curly 'g' + 'u' + 6 dots matching photo_10
+      ctx.beginPath();
+      ctx.moveTo(626, 200);
+      ctx.bezierCurveTo(638, 198, 634, 208, 626, 210);
+      ctx.bezierCurveTo(640, 210, 642, 226, 628, 224);
+      ctx.bezierCurveTo(622, 222, 624, 212, 634, 210);
+      ctx.stroke();
+      ctx.fillText('u......', 642, 214);
+
+      // Tall outlined pencil 'B' to the right (photo_10)
+      ctx.strokeStyle = 'rgba(65, 60, 58, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(712, 186);
+      ctx.lineTo(710, 232);
+      ctx.bezierCurveTo(732, 230, 736, 214, 718, 210);
+      ctx.bezierCurveTo(734, 206, 734, 186, 712, 186);
+      ctx.stroke();
+
+      // Reddish pencil "EX" & tiny "Boom" along teal boundary (photo_9 & photo_32)
+      ctx.strokeStyle = 'rgba(158, 72, 68, 0.68)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      // E
+      ctx.moveTo(818, 188);
+      ctx.lineTo(802, 188);
+      ctx.lineTo(798, 232);
+      ctx.lineTo(818, 228);
+      ctx.moveTo(800, 208);
+      ctx.lineTo(816, 208);
+      // X
+      ctx.moveTo(834, 190);
+      ctx.lineTo(856, 232);
+      ctx.moveTo(856, 190);
+      ctx.lineTo(832, 232);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(56, 52, 50, 0.48)';
+      ctx.font = '11px serif';
+      ctx.fillText('Boom', 816, 276);
+
+      // Small blue paint drops near stairwell jamb (photo_22)
+      ctx.fillStyle = 'rgba(28, 86, 148, 0.8)';
+      for (const [bx, by] of [
+        [892, 314],
+        [876, 336],
+        [882, 362],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    return track(finalizeColorTexture(canvas, maxAnisotropy));
+  };
+
+  const exteriorTwoTonePlain = makeTwoToneWall(false);
+  const exteriorCorridorTextWall = makeTwoToneWall(true);
+
+  // 2f. Exterior door decal: torn white "5" sticker & vertical cursive "this dorm" (photo_71)
+  const exteriorDoorDecal = (() => {
+    const { canvas, ctx } = createCanvas(256, 512);
+    ctx.clearRect(0, 0, 256, 512);
+
+    ctx.save();
+    ctx.fillStyle = '#ecebe6';
+    ctx.beginPath();
+    ctx.moveTo(106, 24);
+    ctx.lineTo(148, 22);
+    ctx.lineTo(146, 48);
+    ctx.lineTo(150, 62);
+    ctx.lineTo(124, 60);
+    ctx.lineTo(108, 63);
+    ctx.lineTo(110, 42);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1d1e20';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText('5', 114, 52);
+
+    ctx.translate(152, 212);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = 'rgba(20, 20, 22, 0.82)';
+    ctx.font = 'italic 20px serif';
+    ctx.fillText('this dorm', 0, 0);
+    ctx.restore();
+
+    return track(finalizeColorTexture(canvas, maxAnisotropy));
+  })();
+
+  // 2g. Exterior transom "54" decal (photo_71)
+  const transom54Decal = (() => {
+    const { canvas, ctx } = createCanvas(256, 64);
+    ctx.clearRect(0, 0, 256, 64);
+    ctx.fillStyle = 'rgba(24, 22, 20, 0.85)';
+    ctx.font = 'bold 34px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('54', 128, 44);
     return track(finalizeColorTexture(canvas, maxAnisotropy));
   })();
 
@@ -719,6 +1261,13 @@ export function createRoomTextures(maxAnisotropy: number): RoomTextureSet {
   return {
     plasterBase,
     rightWallGraffiti,
+    leftBoomDecal,
+    switchWallDecal,
+    exteriorStucco,
+    exteriorTwoTonePlain,
+    exteriorCorridorTextWall,
+    exteriorDoorDecal,
+    transom54Decal,
     concreteFloor,
     ceilingPanels,
     ethioFoamMattress,

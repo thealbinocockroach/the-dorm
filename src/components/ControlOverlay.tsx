@@ -3,77 +3,86 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  DoorOpen,
   Eye,
-  Images,
+  Footprints,
+  Globe,
   Layers,
-  MapPin,
   Ruler,
+  Square,
   Sun,
+  Video,
   X,
 } from 'lucide-react';
 import {
   CAMERA_PRESETS,
   LightingMood,
-  REFERENCE_GALLERY,
+  PovMode,
   ROOM_DIMENSIONS,
-  ROOM_HOTSPOTS,
 } from '../scene/roomData';
 
 interface ControlOverlayProps {
+  povMode: PovMode;
+  onChangePovMode: (mode: PovMode) => void;
   activePresetId: string | null;
   onSelectPreset: (presetId: string) => void;
-  selectedHotspotId: string | null;
-  onSelectHotspot: (hotspotId: string | null) => void;
   cutawayWalls: boolean;
   onToggleCutaway: () => void;
+  doorsOpen: boolean;
+  onToggleDoors: () => void;
   lightingMood: LightingMood;
   onChangeLighting: (mood: LightingMood) => void;
   showMeasurements: boolean;
   onToggleMeasurements: () => void;
-  showHotspots: boolean;
-  onToggleHotspots: () => void;
+  isRecording: boolean;
+  recordingSeconds: number;
+  recordingError: string | null;
+  onClearRecordingError: () => void;
+  onToggleRecording: () => void;
+}
+
+function formatDuration(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function ControlOverlay({
+  povMode,
+  onChangePovMode,
   activePresetId,
   onSelectPreset,
-  selectedHotspotId,
-  onSelectHotspot,
   cutawayWalls,
   onToggleCutaway,
+  doorsOpen,
+  onToggleDoors,
   lightingMood,
   onChangeLighting,
   showMeasurements,
   onToggleMeasurements,
-  showHotspots,
-  onToggleHotspots,
+  isRecording,
+  recordingSeconds,
+  recordingError,
+  onClearRecordingError,
+  onToggleRecording,
 }: ControlOverlayProps) {
   const [dockCollapsed, setDockCollapsed] = useState(false);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-
-  const selectedHotspot = selectedHotspotId
-    ? ROOM_HOTSPOTS.find((h) => h.id === selectedHotspotId) ?? null
-    : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'h' || e.key === 'H') {
         setDockCollapsed((prev) => !prev);
-      } else if (e.key === 'Escape') {
-        if (galleryOpen) setGalleryOpen(false);
-        else if (selectedHotspotId) onSelectHotspot(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [galleryOpen, selectedHotspotId, onSelectHotspot]);
+  }, []);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-5">
       {/* Top-Left Minimal Spec Header */}
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-col items-start gap-2">
         <div className="pointer-events-auto rounded-lg bg-[#16181e]/92 border border-white/10 px-3.5 py-2.5 shadow-lg">
           <h1 className="text-sm sm:text-base font-semibold tracking-tight text-stone-100 whitespace-nowrap">
             Dormitory Room 3D
@@ -84,106 +93,32 @@ export function ControlOverlay({
               {ROOM_DIMENSIONS.height.toFixed(2)}m
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-sans">Drag to orbit · WASD to walk</span>
+            <span className="font-sans">
+              {povMode === 'firstperson'
+                ? 'Drag to look · WASD to walk · Click doors'
+                : 'Drag to orbit · WASD to walk · Click doors'}
+            </span>
           </div>
         </div>
+
+        {recordingError && (
+          <div className="pointer-events-auto flex items-center gap-2 rounded-lg bg-[#2a1719]/95 border border-red-400/35 px-3 py-1.5 text-xs text-red-200 shadow-lg">
+            <span>{recordingError}</span>
+            <button
+              type="button"
+              onClick={onClearRecordingError}
+              aria-label="Dismiss recording error"
+              className="p-0.5 rounded hover:bg-white/10 text-red-200"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </header>
 
-      {/* Bottom Area: Optional Inspector / Gallery + Collapsible Bottom Dock */}
+      {/* Bottom Area: Collapsible Unified Bottom Control Dock */}
       <div className="flex flex-col items-center gap-3">
-        {/* Selected Hotspot Architectural Note Card (only shown on click) */}
-        {selectedHotspot && !galleryOpen && (
-          <aside className="pointer-events-auto w-full max-w-xl rounded-xl bg-[#16181e]/96 border border-white/12 p-3.5 shadow-2xl flex items-start gap-3.5">
-            <img
-              src={selectedHotspot.photoPath}
-              alt={selectedHotspot.title}
-              referrerPolicy="no-referrer"
-              className="w-24 h-20 object-cover rounded-lg border border-white/10 shrink-0 bg-stone-800"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-stone-100 leading-snug">
-                    {selectedHotspot.title}
-                  </h2>
-                  <p className="text-xs text-stone-400 font-mono-tabular mt-0.5">
-                    {selectedHotspot.subtitle} · {selectedHotspot.dimensions}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onSelectHotspot(null)}
-                  aria-label="Close detail"
-                  className="p-1.5 rounded-md text-stone-400 hover:text-stone-100 hover:bg-white/10 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <p className="mt-1.5 text-xs text-stone-300 leading-relaxed">
-                {selectedHotspot.description}
-              </p>
-            </div>
-          </aside>
-        )}
-
-        {/* Reference Photos Modal Strip (opened on user request) */}
-        {galleryOpen && (
-          <section className="pointer-events-auto w-full max-w-3xl rounded-xl bg-[#16181e]/96 border border-white/12 p-4 shadow-2xl">
-            <div className="flex items-center justify-between gap-4 pb-3 border-b border-white/10">
-              <div>
-                <h2 className="text-sm font-semibold text-stone-100">
-                  Source Reference Photographs
-                </h2>
-                <p className="text-xs text-stone-400">
-                  {REFERENCE_GALLERY[activePhotoIdx].title} · Photo {activePhotoIdx + 1} of{' '}
-                  {REFERENCE_GALLERY.length}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setGalleryOpen(false)}
-                className="px-2.5 py-1.5 rounded-md text-xs font-medium text-stone-300 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Close</span>
-              </button>
-            </div>
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3 items-stretch">
-              <div className="rounded-lg overflow-hidden bg-black/50 border border-white/10 flex items-center justify-center max-h-60">
-                <img
-                  src={REFERENCE_GALLERY[activePhotoIdx].path}
-                  alt={REFERENCE_GALLERY[activePhotoIdx].title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-60 object-contain"
-                />
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">
-                {REFERENCE_GALLERY.map((item, idx) => (
-                  <button
-                    key={item.path}
-                    type="button"
-                    onClick={() => setActivePhotoIdx(idx)}
-                    className={`rounded-md overflow-hidden border text-left transition-colors ${
-                      idx === activePhotoIdx
-                        ? 'border-[#d99b4e] ring-1 ring-[#d99b4e]'
-                        : 'border-white/10 opacity-75 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={item.path}
-                      alt={item.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-14 object-cover bg-stone-800"
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Collapsible Unified Bottom Control Dock */}
-        <div className="pointer-events-auto flex flex-col items-center w-full max-w-[min(940px,94vw)]">
+        <div className="pointer-events-auto flex flex-col items-center w-full max-w-[min(1120px,95vw)]">
           <button
             type="button"
             onClick={() => setDockCollapsed((v) => !v)}
@@ -231,8 +166,37 @@ export function ControlOverlay({
 
               <div className="h-5 w-px bg-white/10 hidden lg:block" />
 
-              {/* Lighting Mood + Scene Modes */}
+              {/* POV Mode + Lighting + Doors + Video Recording */}
               <div className="flex items-center gap-1.5 flex-wrap">
+                {/* 1st Person vs Orbit Toggle */}
+                <div className="flex items-center gap-0.5 bg-white/5 p-0.5 rounded-lg border border-white/8">
+                  <button
+                    type="button"
+                    onClick={() => onChangePovMode('firstperson')}
+                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      povMode === 'firstperson'
+                        ? 'bg-[#d99b4e] text-[#141518]'
+                        : 'text-stone-300 hover:text-white'
+                    }`}
+                  >
+                    <Footprints className="w-3.5 h-3.5" />
+                    <span>1st Person</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangePovMode('orbit')}
+                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      povMode === 'orbit'
+                        ? 'bg-stone-100 text-[#141518]'
+                        : 'text-stone-300 hover:text-white'
+                    }`}
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>Orbit</span>
+                  </button>
+                </div>
+
+                {/* Lighting Mood */}
                 <div className="flex items-center gap-0.5 bg-white/5 p-0.5 rounded-lg border border-white/8">
                   <span className="px-1.5 text-stone-400" aria-hidden="true">
                     <Sun className="w-3.5 h-3.5" />
@@ -256,27 +220,41 @@ export function ControlOverlay({
                 <button
                   type="button"
                   onClick={onToggleCutaway}
+                  disabled={povMode === 'firstperson'}
+                  title={
+                    povMode === 'firstperson'
+                      ? 'Walls stay enclosed in 1st Person view'
+                      : 'Toggle Dollhouse Cutaway'
+                  }
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
-                    cutawayWalls
+                    povMode === 'firstperson'
+                      ? 'bg-white/5 border-white/8 text-stone-500 cursor-not-allowed opacity-60'
+                      : cutawayWalls
                       ? 'bg-white/12 border-white/25 text-white'
                       : 'bg-white/5 border-white/10 text-stone-300 hover:text-white'
                   }`}
                 >
-                  {cutawayWalls ? <Layers className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{cutawayWalls ? 'Cutaway' : 'Enclosed'}</span>
+                  {cutawayWalls && povMode === 'orbit' ? (
+                    <Layers className="w-3.5 h-3.5" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {povMode === 'firstperson' ? 'Enclosed' : cutawayWalls ? 'Cutaway' : 'Enclosed'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={onToggleHotspots}
+                  onClick={onToggleDoors}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
-                    showHotspots
+                    doorsOpen
                       ? 'bg-[#d99b4e]/20 border-[#d99b4e]/60 text-[#f2c382]'
                       : 'bg-white/5 border-white/10 text-stone-300 hover:text-white'
                   }`}
                 >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>Pins</span>
+                  <DoorOpen className="w-3.5 h-3.5" />
+                  <span>{doorsOpen ? 'Close Doors' : 'Open Doors'}</span>
                 </button>
 
                 <button
@@ -292,17 +270,27 @@ export function ControlOverlay({
                   <span>Grid</span>
                 </button>
 
+                {/* Clean WebGL Video Recorder */}
                 <button
                   type="button"
-                  onClick={() => setGalleryOpen((prev) => !prev)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
-                    galleryOpen
-                      ? 'bg-stone-100 border-stone-100 text-[#141518]'
-                      : 'bg-white/5 border-white/10 text-stone-300 hover:text-white'
+                  onClick={onToggleRecording}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 font-mono-tabular ${
+                    isRecording
+                      ? 'bg-[#7a1f24] border-red-400/70 text-red-100 hover:bg-[#8f262c]'
+                      : 'bg-white/5 border-white/10 text-stone-200 hover:bg-white/12 hover:text-white'
                   }`}
                 >
-                  <Images className="w-3.5 h-3.5" />
-                  <span>Photos</span>
+                  {isRecording ? (
+                    <>
+                      <Square className="w-3.5 h-3.5 fill-current" />
+                      <span>Stop {formatDuration(recordingSeconds)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Video className="w-3.5 h-3.5" />
+                      <span className="font-sans">Record Video</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
