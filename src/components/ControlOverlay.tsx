@@ -154,7 +154,7 @@ export function ControlOverlay({
                       onClick={() => onSelectPreset(preset.id)}
                       className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-[#d99b4e] text-[#141518]'
+                          ? 'bg-stone-100 text-[#141518]'
                           : 'bg-white/5 text-stone-300 hover:bg-white/10 hover:text-white'
                       }`}
                     >
@@ -175,7 +175,7 @@ export function ControlOverlay({
                     onClick={() => onChangePovMode('firstperson')}
                     className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       povMode === 'firstperson'
-                        ? 'bg-[#d99b4e] text-[#141518]'
+                        ? 'bg-stone-100 text-[#141518]'
                         : 'text-stone-300 hover:text-white'
                     }`}
                   >
@@ -249,7 +249,7 @@ export function ControlOverlay({
                   onClick={onToggleDoors}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                     doorsOpen
-                      ? 'bg-[#d99b4e]/20 border-[#d99b4e]/60 text-[#f2c382]'
+                      ? 'bg-white/15 border-white/35 text-white'
                       : 'bg-white/5 border-white/10 text-stone-300 hover:text-white'
                   }`}
                 >
@@ -262,7 +262,7 @@ export function ControlOverlay({
                   onClick={onToggleMeasurements}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                     showMeasurements
-                      ? 'bg-[#d99b4e]/20 border-[#d99b4e]/60 text-[#f2c382]'
+                      ? 'bg-white/15 border-white/35 text-white'
                       : 'bg-white/5 border-white/10 text-stone-300 hover:text-white'
                   }`}
                 >

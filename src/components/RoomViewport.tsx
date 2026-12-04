@@ -54,14 +54,6 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
-function getGroundY(x: number, z: number): number {
-  if (x < -1.85 && z < -1.42) {
-    if (z <= -2.64) return -1.55;
-    const t = THREE.MathUtils.clamp((-1.42 - z) / (-1.42 - -2.64), 0, 1);
-    return -1.55 * t;
-  }
-  return 0;
-}
 
 function clampWalkPosition(
   nx: number,
@@ -83,8 +75,8 @@ function clampWalkPosition(
       x = THREE.MathUtils.clamp(x, -1.34, 1.34);
     }
   } else {
-    // Currently on exterior balcony / stairwell
-    z = THREE.MathUtils.clamp(z, -2.92, 0.04);
+    // Currently in entrance corridor
+    z = THREE.MathUtils.clamp(z, -1.24, 0.04);
     if (inDoorBand) {
       x = THREE.MathUtils.clamp(x, -3.0, 1.34);
     } else {
@@ -102,7 +94,7 @@ function clampWalkPosition(
 
 function isInsideWalkableFloor(x: number, z: number): boolean {
   const inRoom = x >= -1.45 && x <= 1.45 && z >= -2.62 && z <= 2.62;
-  const inExterior = x >= -3.1 && x <= -1.85 && z >= -2.96 && z <= 0.12;
+  const inExterior = x >= -3.1 && x <= -1.85 && z >= -1.38 && z <= 0.12;
   return inRoom || inExterior;
 }
 
@@ -508,8 +500,8 @@ export function RoomViewport({
             }
           }
         } else if (isFirstPerson) {
-          // Ground-locked eye height damping (smoothly follows balcony and stairwell descent)
-          const targetEyeY = getGroundY(camera.position.x, camera.position.z) + EYE_HEIGHT;
+          // Ground-locked eye height damping
+          const targetEyeY = EYE_HEIGHT;
           if (Math.abs(camera.position.y - targetEyeY) > 0.001) {
             camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, delta);
           } else {
@@ -546,8 +538,7 @@ export function RoomViewport({
         const dampingChanged = !isFirstPerson && controls.enabled ? controls.update() : false;
         const eyeHeightSettling =
           isFirstPerson &&
-          Math.abs(camera.position.y - (getGroundY(camera.position.x, camera.position.z) + EYE_HEIGHT)) >
-            0.002;
+          Math.abs(camera.position.y - EYE_HEIGHT) > 0.002;
 
         updateWallCutaway();
         renderer.render(scene, camera);
@@ -868,7 +859,7 @@ export function RoomViewport({
               camera.position.x,
               entryDoorGoalOpen
             );
-            _targetCamPos.set(cx, getGroundY(cx, cz) + EYE_HEIGHT, cz);
+            _targetCamPos.set(cx, EYE_HEIGHT, cz);
             transitionActive = true;
           } else {
             // Return smoothly from aerial orbit view to inside the room at eye level
@@ -908,8 +899,8 @@ export function RoomViewport({
           ceilingBulbLight.intensity = 1.05;
           corridorFillLight.intensity = 0.55;
           room.ceilingLightEmissiveMat.emissiveIntensity = 0.35;
-          room.windowGlassMat.emissive.setHex(0xdff0ff);
-          room.windowGlassMat.emissiveIntensity = 0.25;
+          room.windowGlassMat.emissive.setHex(0x9ec4de);
+          room.windowGlassMat.emissiveIntensity = 0.05;
           room.doorGapGlowMat.opacity = 0.85;
           if (windowRectLight) {
             windowRectLight.color.setHex(0xeef6ff);
@@ -929,8 +920,8 @@ export function RoomViewport({
           ceilingBulbLight.intensity = 1.35;
           corridorFillLight.intensity = 0.65;
           room.ceilingLightEmissiveMat.emissiveIntensity = 0.55;
-          room.windowGlassMat.emissive.setHex(0xc9dae6);
-          room.windowGlassMat.emissiveIntensity = 0.18;
+          room.windowGlassMat.emissive.setHex(0x9cb3c4);
+          room.windowGlassMat.emissiveIntensity = 0.04;
           room.doorGapGlowMat.opacity = 0.55;
           if (windowRectLight) {
             windowRectLight.color.setHex(0xd6e4f0);
@@ -953,7 +944,7 @@ export function RoomViewport({
           corridorFillLight.intensity = 1.25;
           room.ceilingLightEmissiveMat.emissiveIntensity = 1.6;
           room.windowGlassMat.emissive.setHex(0x1c2838);
-          room.windowGlassMat.emissiveIntensity = 0.12;
+          room.windowGlassMat.emissiveIntensity = 0.02;
           room.doorGapGlowMat.opacity = 0.95;
           if (windowRectLight) {
             windowRectLight.color.setHex(0x385070);

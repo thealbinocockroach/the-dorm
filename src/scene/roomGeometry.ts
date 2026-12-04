@@ -211,15 +211,18 @@ export function buildDormRoomScene(
   const windowGlassMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       map: textures.frostedGlass,
-      color: 0xf4f9fc,
-      roughness: 0.25,
+      color: 0xdbeaf4,
+      roughness: 0.14,
       metalness: 0.0,
-      transmission: isSoftwareGl ? 0 : 0.45,
       transparent: true,
-      opacity: isSoftwareGl ? 0.55 : 0.88,
-      emissive: 0xdff0ff,
-      emissiveIntensity: 0.45,
+      opacity: 0.22,
+      emissive: 0x9ec4de,
+      emissiveIntensity: 0.05,
       ior: 1.5,
+      reflectivity: 0.6,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.12,
+      side: THREE.DoubleSide,
       depthWrite: false,
     })
   );
@@ -291,6 +294,24 @@ export function buildDormRoomScene(
   frontWallMesh.receiveShadow = true;
   frontWallMesh.castShadow = true;
   wallGroups.front.add(frontWallMesh);
+
+  const frontWallDecalMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: textures.frontWallDecal,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  const frontWallDecalMesh = new THREE.Mesh(
+    trackGeo(new THREE.PlaneGeometry(2.2, 1.3)),
+    frontWallDecalMat
+  );
+  frontWallDecalMesh.rotation.y = Math.PI;
+  frontWallDecalMesh.position.set(0.4, 2.02, halfL - 0.004);
+  wallGroups.front.add(frontWallDecalMesh);
 
   // Wall outlet behind lower bunk #1 with black phone charger plugged in
   const frontOutlet = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 0.08, 0.02)), outletMat);
@@ -366,13 +387,8 @@ export function buildDormRoomScene(
   pilaster.receiveShadow = true;
   wallGroups.left.add(pilaster);
 
-  // Round wall plug near Desk #2 (z = 0.65, y = 1.15)
-  const westPlug = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.036, 0.036, 0.03, 16)), outletMat);
-  westPlug.rotation.z = Math.PI / 2;
-  westPlug.position.set(-halfW + 0.015, 1.15, 0.65);
-  wallGroups.left.add(westPlug);
-
-  // Interior Left-Wall Pencil Writing above Desk #2: "Boom! No more tension!" (photo_3)
+  // Interior Left-Wall Pencil Writing above Desk #2 between Window (0.85) & Pilaster (0.34):
+  // "Boom! No more tension!" (photo_3)
   const boomDecalMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: textures.leftBoomDecal,
@@ -383,12 +399,12 @@ export function buildDormRoomScene(
       polygonOffsetUnits: -1,
     })
   );
-  const boomDecalMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.48, 0.36)), boomDecalMat);
+  const boomDecalMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.46, 0.34)), boomDecalMat);
   boomDecalMesh.rotation.y = Math.PI / 2;
-  boomDecalMesh.position.set(-halfW + 0.004, 1.04, 0.88);
+  boomDecalMesh.position.set(-halfW + 0.004, 1.01, 0.595);
   wallGroups.left.add(boomDecalMesh);
 
-  // Interior Pilaster Light Switch & "Jabaadha! / * Power Protection" Wall Writing (photo_2)
+  // Interior Left-Wall Light Switch & "Jabaadha! / * Power Protection" Wall Writing (photo_2)
   const switchWallDecalMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: textures.switchWallDecal,
@@ -399,22 +415,38 @@ export function buildDormRoomScene(
       polygonOffsetUnits: -1,
     })
   );
-  const switchDecalMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.32, 0.44)), switchWallDecalMat);
+  const switchDecalMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.5, 0.75)), switchWallDecalMat);
   switchDecalMesh.rotation.y = Math.PI / 2;
-  switchDecalMesh.position.set(-halfW + 0.183, 1.44, 0.17);
+  switchDecalMesh.position.set(-halfW + 0.004, 1.575, 0.595);
   wallGroups.left.add(switchDecalMesh);
 
   const switchHousing = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.022, 0.075, 0.075)),
     trackMat(new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.48 }))
   );
-  switchHousing.position.set(-halfW + 0.19, 1.32, 0.105);
+  switchHousing.position.set(-halfW + 0.011, 1.38, 0.7);
   const switchRocker = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.012, 0.042, 0.038)),
     trackMat(new THREE.MeshStandardMaterial({ color: 0xf4f2ed, roughness: 0.38 }))
   );
-  switchRocker.position.set(-halfW + 0.199, 1.32, 0.105);
+  switchRocker.position.set(-halfW + 0.02, 1.38, 0.7);
   wallGroups.left.add(switchHousing, switchRocker);
+
+  // Interior Pilaster Decal ("2 / 2" & "...is ok / ...w will be / ...more! / No") (photo_2, 16921, 16922)
+  const pilasterDecalMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: textures.pilasterWallDecal,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  const pilasterDecalMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.33, 0.76)), pilasterDecalMat);
+  pilasterDecalMesh.rotation.y = Math.PI / 2;
+  pilasterDecalMesh.position.set(-halfW + 0.183, 1.72, 0.17);
+  wallGroups.left.add(pilasterDecalMesh);
 
   // Exterior Cladding on -X face of Left Wall: Pebble-Dash Window Bay + Two-Tone Corridor Door Surround
   const extStuccoMat = trackMat(
@@ -430,6 +462,16 @@ export function buildDormRoomScene(
   const extTwoTonePlainMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.exteriorTwoTonePlain,
+      roughness: 0.88,
+      metalness: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  const extWindowCornerMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: textures.exteriorWindowCornerWall,
       roughness: 0.88,
       metalness: 0.0,
       polygonOffset: true,
@@ -463,7 +505,24 @@ export function buildDormRoomScene(
   doorLeftTrim.receiveShadow = true;
   wallGroups.left.add(doorLeftTrim);
 
-  const doorRightTrim = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.30, H)), extTwoTonePlainMat);
+  // Pencil loop doodle left of Door #54 jamb (photo_67, photo_69)
+  const doorLeftLoopMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: textures.exteriorDoorLeftLoopDecal,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  const doorLeftLoopMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.28, 0.28)), doorLeftLoopMat);
+  doorLeftLoopMesh.rotation.y = -Math.PI / 2;
+  doorLeftLoopMesh.position.set(extWallX - 0.002, 1.44, -1.16);
+  wallGroups.left.add(doorLeftLoopMesh);
+
+  // Pillar beside window (z: -0.06..0.24) with exterior window-corner writing ("©_Torr_YT. / Paro...", photo_63)
+  const doorRightTrim = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.30, H)), extWindowCornerMat);
   doorRightTrim.rotation.y = -Math.PI / 2;
   doorRightTrim.position.set(extWallX, H / 2, 0.09); // z: -0.06..0.24
   doorRightTrim.receiveShadow = true;
@@ -636,6 +695,22 @@ export function buildDormRoomScene(
   extDoorDecal.rotation.y = -Math.PI / 2;
   extDoorDecal.position.set(-0.078, 0.02 + doorH / 2, localDoorZ);
   entryDoorPivot.add(extDoorDecal);
+
+  // Interior Door #54 faint chalk/pencil markings (16922)
+  const intDoorDecalMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: textures.interiorDoorDecal,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  const intDoorDecal = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(doorW, doorH)), intDoorDecalMat);
+  intDoorDecal.rotation.y = Math.PI / 2;
+  intDoorDecal.position.set(0.008, 0.02 + doorH / 2, localDoorZ);
+  entryDoorPivot.add(intDoorDecal);
 
   doorGroup.add(entryDoorPivot);
 
@@ -1618,6 +1693,26 @@ export function buildDormRoomScene(
       handle.position.set(-0.016, 0, -doorW + 0.055);
       doorPivot.add(handle);
 
+      if (options.hasTopCup) {
+        const lockerDecalMat = trackMat(
+          new THREE.MeshBasicMaterial({
+            map: dy > 1.0 ? textures.lockerUpperDecal : textures.lockerLowerDecal,
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1,
+          })
+        );
+        const lockerDecal = new THREE.Mesh(
+          trackGeo(new THREE.PlaneGeometry(doorW - 0.02, 0.74)),
+          lockerDecalMat
+        );
+        lockerDecal.rotation.y = -Math.PI / 2;
+        lockerDecal.position.set(-0.013, 0, -doorW / 2);
+        doorPivot.add(lockerDecal);
+      }
+
       group.add(doorPivot);
       lockerDoorGroupList.push(doorPivot);
       lockerDoorPivots.push({ pivot: doorPivot, maxAngle: options.maxOpenAngle ?? 1.48 });
@@ -2037,12 +2132,15 @@ export function buildDormRoomScene(
   root.add(clog1, clog2);
 
   // =========================================================
-  // 5b. EXTERIOR BALCONY, CORRIDOR & STAIRWELL (Room + Stairs Only)
+  // 5b. EXTERIOR ENTRANCE CORRIDOR (Room + Entrance Corridor Only)
   // =========================================================
   const exteriorGroup = new THREE.Group();
   const corridorW = 1.48;
   const corridorOuterX = -halfW - T - corridorW; // -3.22
   const balconyEndZ = 0.24;
+  const corridorStartZ = -1.42;
+  const corridorWallLen = balconyEndZ - corridorStartZ; // 1.66
+  const corridorMidZ = (corridorStartZ + balconyEndZ) / 2; // -0.59
 
   const corridorFloorMat = trackMat(
     new THREE.MeshStandardMaterial({
@@ -2059,13 +2157,6 @@ export function buildDormRoomScene(
       metalness: 0.65,
     })
   );
-  const stairRailMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x4c403c,
-      roughness: 0.48,
-      metalness: 0.62,
-    })
-  );
   const lowerFacadeMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xc8c0ae,
@@ -2074,55 +2165,59 @@ export function buildDormRoomScene(
     })
   );
 
-  // Balcony & Corridor Concrete Slab (x: -3.22..-1.74, z: -1.48..0.24)
+  // Entrance Corridor Concrete Slab (x: -3.22..-1.74, z: -1.42..0.24)
   const balconySlab = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(corridorW + 0.06, 0.14, 1.74)),
+    trackGeo(new THREE.BoxGeometry(corridorW + 0.06, 0.14, corridorWallLen)),
     corridorFloorMat
   );
-  balconySlab.position.set(-halfW - T - corridorW / 2, -0.07, -0.63);
+  balconySlab.position.set(-halfW - T - corridorW / 2, -0.07, corridorMidZ);
   balconySlab.receiveShadow = true;
   balconySlab.castShadow = true;
   exteriorGroup.add(balconySlab);
 
-  // Outer corridor ceiling & edge beam (toggleable on high overhead cutaway)
+  // Entrance corridor ceiling & edge beams (toggleable on high overhead cutaway)
   const corridorSoffit = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(corridorW + 0.16, 0.08, 3.32)),
+    trackGeo(new THREE.BoxGeometry(corridorW + 0.16, 0.08, corridorWallLen + 0.08)),
     ceilingMat
   );
-  corridorSoffit.position.set(-halfW - T - corridorW / 2 - 0.04, H + 0.04, -1.42);
+  corridorSoffit.position.set(-halfW - T - corridorW / 2 - 0.04, H + 0.04, corridorMidZ);
   corridorSoffit.receiveShadow = true;
   wallGroups.exteriorCeiling.add(corridorSoffit);
 
-  const corridorHeaderBeam = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(corridorW + 0.16, 0.24, 0.18)),
-    lowerFacadeMat
-  );
-  corridorHeaderBeam.position.set(-halfW - T - corridorW / 2 - 0.04, H - 0.12, balconyEndZ - 0.06);
-  corridorHeaderBeam.castShadow = true;
-  wallGroups.exteriorCeiling.add(corridorHeaderBeam);
+  for (const beamZ of [balconyEndZ - 0.06, corridorStartZ + 0.06]) {
+    const corridorHeaderBeam = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(corridorW + 0.16, 0.24, 0.16)),
+      lowerFacadeMat
+    );
+    corridorHeaderBeam.position.set(-halfW - T - corridorW / 2 - 0.04, H - 0.12, beamZ);
+    corridorHeaderBeam.castShadow = true;
+    wallGroups.exteriorCeiling.add(corridorHeaderBeam);
+  }
   root.add(wallGroups.exteriorCeiling);
 
-  // 4-Bar Horizontal Metal Balcony Guardrail (photo_53, photo_54)
+  // 4-Bar Horizontal Metal Guardrail on both open corridor ends
   const railGroup = new THREE.Group();
   const railSpan = corridorW - 0.04;
-  for (const ry of [0.24, 0.49, 0.74, 0.99]) {
-    const bar = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.017, 0.017, railSpan, 12)),
-      railMetalMat
-    );
-    bar.rotation.z = Math.PI / 2;
-    bar.position.set(-halfW - T - corridorW / 2, ry, balconyEndZ - 0.04);
-    bar.castShadow = true;
-    railGroup.add(bar);
-  }
-  for (const postX of [-halfW - T - 0.03, corridorOuterX + 0.08]) {
-    const strap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.025, 0.92, 0.035)), railMetalMat);
-    strap.position.set(postX, 0.55, balconyEndZ - 0.04);
-    railGroup.add(strap);
+  for (const railZ of [balconyEndZ - 0.04, corridorStartZ + 0.04]) {
+    for (const ry of [0.24, 0.49, 0.74, 0.99]) {
+      const bar = new THREE.Mesh(
+        trackGeo(new THREE.CylinderGeometry(0.017, 0.017, railSpan, 12)),
+        railMetalMat
+      );
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(-halfW - T - corridorW / 2, ry, railZ);
+      bar.castShadow = true;
+      railGroup.add(bar);
+    }
+    for (const postX of [-halfW - T - 0.03, corridorOuterX + 0.08]) {
+      const strap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.025, 0.92, 0.035)), railMetalMat);
+      strap.position.set(postX, 0.55, railZ);
+      railGroup.add(strap);
+    }
   }
   exteriorGroup.add(railGroup);
 
-  // Opposite Two-Tone Corridor Wall with "Paradox Paper.", "Playing gu..... B", "EX" & Switch (photo_11, photo_22, photo_29, photo_32)
+  // Opposite Two-Tone Corridor Wall with "Paradox Paper.", "Playing gu..... B", "EX" & Switch
   const corridorWallMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.exteriorCorridorTextWall,
@@ -2130,97 +2225,35 @@ export function buildDormRoomScene(
       metalness: 0.0,
     })
   );
-  const corridorWallLen = 1.66; // z: -1.42 .. 0.24
   const corridorOuterWall = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.16, H, corridorWallLen)),
     corridorWallMat
   );
-  corridorOuterWall.position.set(corridorOuterX - 0.08, H / 2, -0.59);
+  corridorOuterWall.position.set(corridorOuterX - 0.08, H / 2, corridorMidZ);
   corridorOuterWall.castShadow = true;
   corridorOuterWall.receiveShadow = true;
   wallGroups.exteriorCorridorWall.add(corridorOuterWall);
 
-  // Rough pebble-dash outer flank at stairwell jamb (photo_22)
-  const jambBlock = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.18, H, 0.22)),
-    extStuccoMat
-  );
-  jambBlock.position.set(corridorOuterX - 0.08, H / 2, -1.52);
-  jambBlock.castShadow = true;
-  wallGroups.exteriorCorridorWall.add(jambBlock);
-
-  // Square corridor light switch & lower round cover plate (photo_22, photo_26)
+  // Square corridor light switch & lower round cover plate aligned to exteriorCorridorTextWall
   const extSwitchBox = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.025, 0.085, 0.085)),
     trackMat(new THREE.MeshStandardMaterial({ color: 0xddd9cf, roughness: 0.55 }))
   );
-  extSwitchBox.position.set(corridorOuterX + 0.012, 1.15, -0.82);
+  extSwitchBox.position.set(corridorOuterX + 0.012, 1.15, -0.22);
   const extSwitchBtn = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.014, 0.046, 0.046)),
     trackMat(new THREE.MeshStandardMaterial({ color: 0xc2beb4, roughness: 0.5 }))
   );
-  extSwitchBtn.position.set(corridorOuterX + 0.022, 1.15, -0.82);
+  extSwitchBtn.position.set(corridorOuterX + 0.022, 1.15, -0.22);
   const roundCover = new THREE.Mesh(
     trackGeo(new THREE.CylinderGeometry(0.042, 0.042, 0.014, 14)),
     trackMat(new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.65 }))
   );
   roundCover.rotation.z = Math.PI / 2;
-  roundCover.position.set(corridorOuterX + 0.008, 0.36, -0.96);
+  roundCover.position.set(corridorOuterX + 0.008, 0.36, -0.06);
   wallGroups.exteriorCorridorWall.add(extSwitchBox, extSwitchBtn, roundCover);
 
   root.add(wallGroups.exteriorCorridorWall);
-
-  // Stairwell Landing & Descending Steps (z: -3.08 .. -1.42, x: -3.22 .. -1.74, photo_15, photo_26)
-  const stairGroup = new THREE.Group();
-  const stairWallH = H + 1.63; // from lower landing soffit (-1.63) up to corridor ceiling (2.75)
-  const stairBackWall = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(corridorW + 0.16, stairWallH, 0.16)),
-    extTwoTonePlainMat
-  );
-  stairBackWall.position.set(-halfW - T - corridorW / 2 - 0.04, (H - 1.63) / 2, -3.14);
-  stairBackWall.receiveShadow = true;
-  stairGroup.add(stairBackWall);
-
-  // Intermediate lower stair landing & 8 concrete steps
-  const stairLandingLower = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(corridorW, 0.16, 0.92)),
-    corridorFloorMat
-  );
-  stairLandingLower.position.set(-halfW - T - corridorW / 2, -1.55, -2.62);
-  stairLandingLower.receiveShadow = true;
-  stairGroup.add(stairLandingLower);
-
-  const stepGeo = trackGeo(new THREE.BoxGeometry(corridorW * 0.72, 0.16, 0.24));
-  for (let s = 0; s < 8; s++) {
-    const step = new THREE.Mesh(stepGeo, corridorFloorMat);
-    step.position.set(-halfW - T - corridorW * 0.38, -0.18 - s * 0.175, -1.52 - s * 0.16);
-    step.castShadow = true;
-    step.receiveShadow = true;
-    stairGroup.add(step);
-  }
-
-  // Dark brown metal stairwell guardrail & open side landing railing (photo_15, photo_22)
-  for (const ry of [0.22, 0.44, 0.66, 0.88]) {
-    const landingBar = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.03, 0.025, 1.48)),
-      stairRailMat
-    );
-    landingBar.position.set(corridorOuterX + 0.04, ry, -2.32);
-    stairGroup.add(landingBar);
-  }
-  for (const pz of [-1.62, -2.32, -3.02]) {
-    const stPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.032, 0.96, 0.032)), stairRailMat);
-    stPost.position.set(corridorOuterX + 0.04, 0.48, pz);
-    stairGroup.add(stPost);
-  }
-  const angledHandrail = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.036, 0.032, 1.56)),
-    stairRailMat
-  );
-  angledHandrail.position.set(-halfW - T - 0.78, 0.26, -2.14);
-  angledHandrail.rotation.x = 0.72;
-  stairGroup.add(angledHandrail);
-  exteriorGroup.add(stairGroup);
 
   root.add(exteriorGroup);
 
@@ -2230,7 +2263,7 @@ export function buildDormRoomScene(
   const measurementGroup = new THREE.Group();
   measurementGroup.visible = false;
   const lineMat = trackMat(
-    new THREE.LineBasicMaterial({ color: 0xd99b4e, transparent: true, opacity: 0.78 })
+    new THREE.LineBasicMaterial({ color: 0xdbe2ea, transparent: true, opacity: 0.72 })
   );
 
   const addDimLine = (a: [number, number, number], b: [number, number, number]) => {

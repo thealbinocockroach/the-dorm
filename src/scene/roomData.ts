@@ -26,41 +26,6 @@ export const FIRST_PERSON_SPAWN = {
 
 export const CAMERA_PRESETS: CameraPreset[] = [
   {
-    id: 'door',
-    label: 'Entry Door',
-    position: [-1.05, EYE_HEIGHT, -0.55],
-    target: [0.65, 1.25, 0.85],
-    eyeLevel: true,
-  },
-  {
-    id: 'desk1',
-    label: 'Study Desk',
-    position: [-0.15, EYE_HEIGHT, 0.72],
-    target: [1.32, 1.25, 0.82],
-    eyeLevel: true,
-  },
-  {
-    id: 'window',
-    label: 'Window',
-    position: [0.75, EYE_HEIGHT, 0.85],
-    target: [-1.35, 1.42, 1.38],
-    eyeLevel: true,
-  },
-  {
-    id: 'bunks',
-    label: 'Bunk Beds',
-    position: [-0.95, EYE_HEIGHT, 0.45],
-    target: [0.95, 1.2, -1.6],
-    eyeLevel: true,
-  },
-  {
-    id: 'outside',
-    label: 'Outside Door',
-    position: [-2.68, EYE_HEIGHT, -0.15],
-    target: [-1.72, 1.46, -0.58],
-    eyeLevel: true,
-  },
-  {
     id: 'overview',
     label: 'Overview',
     position: [-3.95, 3.25, 3.85],

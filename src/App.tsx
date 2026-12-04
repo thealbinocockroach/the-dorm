@@ -10,10 +10,7 @@ import { CAMERA_PRESETS, LightingMood, PovMode } from './scene/roomData';
 
 export default function App() {
   const [povMode, setPovMode] = useState<PovMode>('firstperson');
-  const [activePreset, setActivePreset] = useState<{ id: string; nonce: number } | null>({
-    id: 'door',
-    nonce: 0,
-  });
+  const [activePreset, setActivePreset] = useState<{ id: string; nonce: number } | null>(null);
   const [cutawayWalls, setCutawayWalls] = useState(true);
   const [lightingMood, setLightingMood] = useState<LightingMood>('daylight');
   const [showMeasurements, setShowMeasurements] = useState(false);
