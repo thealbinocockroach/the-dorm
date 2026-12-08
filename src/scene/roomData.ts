@@ -17,11 +17,11 @@ export const ROOM_DIMENSIONS = {
   wallThickness: 0.16,
 } as const;
 
-export const EYE_HEIGHT = 1.58;
+export const EYE_HEIGHT = 1.4;
 
 export const FIRST_PERSON_SPAWN = {
-  position: [-0.95, EYE_HEIGHT, -0.45] as [number, number, number],
-  target: [0.65, 1.32, 0.72] as [number, number, number],
+  position: [-1.24, EYE_HEIGHT, -2.06] as [number, number, number],
+  target: [0.25, 1.08, 0.45] as [number, number, number],
 };
 
 export const CAMERA_PRESETS: CameraPreset[] = [

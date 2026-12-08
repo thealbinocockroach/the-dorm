@@ -51,11 +51,18 @@ export function buildDormRoomScene(
 
   const lockerDoorPivots: { pivot: THREE.Group; maxAngle: number }[] = [];
 
-  const tagDoorToggle = (obj: THREE.Object3D, doorToggle: 'entry' | 'lockers') => {
+  const tagDoorToggle = (
+    obj: THREE.Object3D,
+    doorToggle: 'entry' | 'locker',
+    lockerIndex?: number
+  ) => {
     obj.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.layers.enable(1);
         child.userData.doorToggle = doorToggle;
+        if (typeof lockerIndex === 'number') {
+          child.userData.lockerIndex = lockerIndex;
+        }
         if (!clickableMeshes.includes(child)) {
           clickableMeshes.push(child);
         }
@@ -1670,7 +1677,6 @@ export function buildDormRoomScene(
     const hingeZ = lW / 2 - 0.025;
     const hingeX = -lD / 2;
     const hingeGeo = trackGeo(new THREE.CylinderGeometry(0.009, 0.009, 0.055, 8));
-    const lockerDoorGroupList: THREE.Group[] = [];
 
     for (const dy of [0.5, 1.35]) {
       const doorPivot = new THREE.Group();
@@ -1714,8 +1720,9 @@ export function buildDormRoomScene(
       }
 
       group.add(doorPivot);
-      lockerDoorGroupList.push(doorPivot);
+      const lockerIndex = lockerDoorPivots.length;
       lockerDoorPivots.push({ pivot: doorPivot, maxAngle: options.maxOpenAngle ?? 1.48 });
+      tagDoorToggle(doorPivot, 'locker', lockerIndex);
 
       // Fixed door hinge barrels on +Z edge
       for (const hy of [dy - 0.24, dy + 0.24]) {
@@ -1763,7 +1770,6 @@ export function buildDormRoomScene(
     }
 
     addContactShadow(group, lD + 0.12, lW + 0.12);
-    lockerDoorGroupList.forEach((p) => tagDoorToggle(p, 'lockers'));
     return group;
   }
 
@@ -1991,10 +1997,10 @@ export function buildDormRoomScene(
   root.add(backChair1, backChair2);
 
   // =========================================================
-  // 5. ROOM PROPS (Clothesline + White Shirt, Broom, Bottles, Slippers)
+  // 5. ROOM PROPS (Clothesline, Broom, Bottles, Slippers)
   // =========================================================
 
-  // Diagonal Clothesline + Draped White Shirt
+  // Diagonal Clothesline
   const clotheslineGroup = new THREE.Group();
   const ropeCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-halfW + 0.12, 1.72, -0.05),
@@ -2009,32 +2015,6 @@ export function buildDormRoomScene(
   const ropeMesh = new THREE.Mesh(ropeGeo, ropeMat);
   ropeMesh.castShadow = true;
   clotheslineGroup.add(ropeMesh);
-
-  // Draped white cloth/T-shirt hanging over the clothesline with vertical fold ridges
-  const shirtMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xf0f1ef,
-      bumpMap: textures.fabricCreaseBump,
-      bumpScale: 0.012,
-      roughness: 0.95,
-      side: THREE.DoubleSide,
-    })
-  );
-  const shirtGeo = deformWatertightBox(
-    new THREE.BoxGeometry(0.36, 0.36, 0.048, 20, 18, 4),
-    (x, y, z, out) => {
-      const uy = Math.min(1, Math.max(0, (0.18 - y) / 0.36)); // 0 at top rope, 1 at bottom hem
-      const drapePleat = 0.018 * Math.sin(x * 38.0) * (0.25 + 0.75 * uy);
-      const hemWave = -0.045 * Math.pow(uy, 1.4) * Math.abs(Math.sin(x * 16.0 + 0.4));
-      const pinchTop = 1 - 0.55 * (1 - uy);
-      out.set(x * (0.94 + 0.1 * uy), y + hemWave - 0.18, z * pinchTop + drapePleat);
-    }
-  );
-  const drapedShirt = new THREE.Mesh(shirtGeo, shirtMat);
-  drapedShirt.position.set(-0.35, 1.54, 0.06);
-  drapedShirt.rotation.y = -0.12;
-  drapedShirt.castShadow = true;
-  clotheslineGroup.add(drapedShirt);
   root.add(clotheslineGroup);
 
   // Green broom + 2 ridged water bottles beside the steel door along left (-X) wall

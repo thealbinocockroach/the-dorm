@@ -38,6 +38,8 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _lookDir = new THREE.Vector3();
 
 const MAX_PITCH = THREE.MathUtils.degToRad(75);
+const FP_FOV = 74;
+const ORBIT_FOV = 52;
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -207,7 +209,8 @@ export function RoomViewport({
     scene.environmentIntensity = 0.44;
     pmremGenerator.dispose();
 
-    const camera = new THREE.PerspectiveCamera(54, width / height, 0.08, 90);
+    const initialFov = povModeRef.current === 'firstperson' ? FP_FOV : ORBIT_FOV;
+    const camera = new THREE.PerspectiveCamera(initialFov, width / height, 0.08, 90);
     camera.rotation.order = 'YXZ';
 
     const initialSpawn = FIRST_PERSON_SPAWN;
@@ -290,7 +293,8 @@ export function RoomViewport({
     let renderDirty = false;
     let transitionActive = false;
     let entryDoorGoalOpen = false;
-    let lockerDoorsGoalOpen = false;
+    const lockerDoorsGoalOpen: boolean[] = room.doorPivots.lockers.map(() => false);
+    const hasAnyDoorOpen = () => entryDoorGoalOpen || lockerDoorsGoalOpen.some(Boolean);
     let lastTime = performance.now();
     const heldKeys = new Set<string>();
     let disposed = false;
@@ -526,13 +530,24 @@ export function RoomViewport({
 
         for (let i = 0; i < room.doorPivots.lockers.length; i++) {
           const item = room.doorPivots.lockers[i];
-          const target = lockerDoorsGoalOpen ? item.maxAngle : 0;
+          const target = lockerDoorsGoalOpen[i] ? item.maxAngle : 0;
           if (Math.abs(item.pivot.rotation.y - target) > 0.003) {
             item.pivot.rotation.y = THREE.MathUtils.damp(item.pivot.rotation.y, target, 7.5, delta);
             doorAnimating = true;
           } else {
             item.pivot.rotation.y = target;
           }
+        }
+
+        const targetFov = isFirstPerson ? FP_FOV : ORBIT_FOV;
+        let fovSettling = false;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 7.5, delta);
+          camera.updateProjectionMatrix();
+          fovSettling = true;
+        } else if (camera.fov !== targetFov) {
+          camera.fov = targetFov;
+          camera.updateProjectionMatrix();
         }
 
         const dampingChanged = !isFirstPerson && controls.enabled ? controls.update() : false;
@@ -546,6 +561,7 @@ export function RoomViewport({
         const keepAnimating =
           transitionActive ||
           doorAnimating ||
+          fovSettling ||
           keyMoved ||
           eyeHeightSettling ||
           recordingActive ||
@@ -657,12 +673,15 @@ export function RoomViewport({
         entryDoorGoalOpen = !entryDoorGoalOpen;
         lastTime = performance.now();
         requestRender();
-        onDoorsStateChangeRef.current(entryDoorGoalOpen || lockerDoorsGoalOpen);
-      } else if (visibleHit?.object.userData.doorToggle === 'lockers') {
-        lockerDoorsGoalOpen = !lockerDoorsGoalOpen;
-        lastTime = performance.now();
-        requestRender();
-        onDoorsStateChangeRef.current(entryDoorGoalOpen || lockerDoorsGoalOpen);
+        onDoorsStateChangeRef.current(hasAnyDoorOpen());
+      } else if (visibleHit?.object.userData.doorToggle === 'locker') {
+        const idx = visibleHit.object.userData.lockerIndex as number | undefined;
+        if (typeof idx === 'number' && idx >= 0 && idx < lockerDoorsGoalOpen.length) {
+          lockerDoorsGoalOpen[idx] = !lockerDoorsGoalOpen[idx];
+          lastTime = performance.now();
+          requestRender();
+          onDoorsStateChangeRef.current(hasAnyDoorOpen());
+        }
       }
     };
 
@@ -960,7 +979,7 @@ export function RoomViewport({
       },
       setAllDoorsOpen: (open) => {
         entryDoorGoalOpen = open;
-        lockerDoorsGoalOpen = open;
+        lockerDoorsGoalOpen.fill(open);
         lastTime = performance.now();
         requestRender();
       },
